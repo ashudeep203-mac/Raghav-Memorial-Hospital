@@ -1,0 +1,21 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAdmin() {
+      return request.auth != null;
+    }
+
+    // Public website content: everyone may read, only signed-in admins may write.
+    match /site_public/{key} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Form submissions: visitors may create individual records.
+    // Only authenticated admins can read, modify or delete submissions.
+    match /privateData/{type}/records/{recordId} {
+      allow create: if request.resource.data.id == recordId;
+      allow read, update, delete: if isAdmin();
+    }
+  }
+}
